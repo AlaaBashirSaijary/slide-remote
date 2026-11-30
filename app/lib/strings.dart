@@ -34,4 +34,63 @@ class Strings {
       ar ? 'بانتظار شاشة اللابتوب…' : 'Waiting for the laptop screen…';
   String get resetHint =>
       ar ? 'اضغط مطولاً لإعادة المؤقت' : 'Hold to reset the timer';
+
+  String get watchGuide => ar ? 'شاهد شرح الإعداد' : 'Watch the setup guide';
+  String get close => ar ? 'إغلاق' : 'Close';
+  String get guideNext => ar ? 'التالي' : 'Next';
+
+  /// Setup walkthrough: (title, body) per scene.
+  List<(String, String)> get guide => ar
+      ? const [
+          (
+            'حمّل برنامج اللابتوب',
+            'مرة واحدة فقط وبوجود إنترنت: افتح github.com/AlaaBashirSaijary/slide-remote/releases على اللابتوب ونزّل الملف المناسب لنظامك. بعدها لا تحتاج إنترنت أبداً.',
+          ),
+          (
+            'شغّل هوتسبوت الهاتف',
+            'من إعدادات الهاتف فعّل نقطة الاتصال (Hotspot). لا يلزمها إنترنت.',
+          ),
+          (
+            'صِل اللابتوب بالهوتسبوت',
+            'اختر شبكة هاتفك من قائمة الواي فاي في اللابتوب.',
+          ),
+          (
+            'شغّل البرنامج على اللابتوب',
+            'ويندوز: انقر نقراً مزدوجاً على الملف. ماك: افتح Terminal وشغّله، وفعّل Accessibility وScreen Recording. لينكس: ثبّت xdotool أولاً. سيظهر رمز QR.',
+          ),
+          (
+            'امسح رمز QR',
+            'ارجع إلى هذه الشاشة ووجّه الكاميرا إلى الرمز. يتصل الهاتف تلقائياً.',
+          ),
+          (
+            'قدّم عرضك',
+            'اضغط التالي والسابق، أو اضغط على صورة شاشة اللابتوب لتنقر في نفس المكان.',
+          ),
+        ]
+      : const [
+          (
+            'Get the laptop program',
+            'Once, with internet: on the laptop open github.com/AlaaBashirSaijary/slide-remote/releases and download the file for your system. After that you never need internet.',
+          ),
+          (
+            'Turn on your phone hotspot',
+            'Switch on the Hotspot in your phone settings. It does not need internet.',
+          ),
+          (
+            'Connect the laptop to it',
+            'Pick your phone\'s network in the laptop Wi-Fi list.',
+          ),
+          (
+            'Run the program on the laptop',
+            'Windows: double-click the file. Mac: open Terminal and run it, then allow Accessibility and Screen Recording. Linux: install xdotool first. A QR code appears.',
+          ),
+          (
+            'Scan the QR code',
+            'Come back to this screen and point the camera at the code. The phone connects by itself.',
+          ),
+          (
+            'Present',
+            'Tap Next and Previous, or tap the laptop screen preview to click in the same spot.',
+          ),
+        ];
 }

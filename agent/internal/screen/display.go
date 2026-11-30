@@ -25,7 +25,7 @@ func New(index int) (*Display, error) {
 
 func (d *Display) Capture() (image.Image, error) {
 	if !captureAllowed() {
-		return nil, errors.New("macOS Screen Recording permission missing: System Settings > Privacy & Security > Screen Recording, enable this program, then restart it")
+		return nil, errors.New("macOS Screen Recording permission missing: System Settings > Privacy & Security > Screen Recording, enable Terminal (or this program), then restart it")
 	}
 	return screenshot.CaptureDisplay(d.index)
 }

@@ -2,6 +2,11 @@
 
 Control your presentation (PowerPoint, Keynote, LibreOffice, PDF, any HTML deck) from your phone — **no internet needed**. Works on Windows, macOS and Linux laptops. [العربية](README.ar.md)
 
+## Install
+- **Phone (Android):** on GitHub open **Actions** → latest run → **Artifacts** → `slide-remote-android`, unzip and install the `.apk` (allow "install unknown apps"). Tagged versions appear under **Releases**.
+- **Laptop:** from the same page download `slide-remote-agent-windows.exe`, `slide-remote-agent-macos` (zip, with its own instructions) or `slide-remote-agent-linux`.
+- The app also has an animated **setup guide** (button on the scan screen) that works offline.
+
 ## How to use (offline)
 1. Turn on your phone's **hotspot**.
 2. Connect the laptop to that hotspot.

@@ -27,7 +27,7 @@ import "errors"
 
 func click(x, y int) error {
 	if C.trusted() == 0 {
-		return errors.New("macOS Accessibility permission missing: System Settings > Privacy & Security > Accessibility, enable this program, then restart it")
+		return errors.New("macOS Accessibility permission missing: System Settings > Privacy & Security > Accessibility, enable Terminal (or this program), then restart it")
 	}
 	C.clickAt(C.double(x), C.double(y))
 	return nil

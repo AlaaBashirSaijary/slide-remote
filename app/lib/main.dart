@@ -13,6 +13,7 @@ class SlideRemoteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Slide Remote',
+    debugShowCheckedModeBanner: false,
     theme: buildTheme(),
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     supportedLocales: const [Locale('en'), Locale('ar')],

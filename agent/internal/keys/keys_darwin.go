@@ -35,7 +35,7 @@ var codes = map[protocol.Action]int{
 
 type macSender struct{}
 
-var errAccess = errors.New("macOS Accessibility permission missing: System Settings > Privacy & Security > Accessibility, enable this program, then restart it")
+var errAccess = errors.New("macOS Accessibility permission missing: System Settings > Privacy & Security > Accessibility, enable Terminal (or this program), then restart it")
 
 func New() (KeySender, error) {
 	if C.trusted() == 0 {

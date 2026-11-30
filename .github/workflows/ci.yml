@@ -23,3 +23,62 @@ jobs:
           channel: stable
       - run: flutter pub get && flutter analyze --no-fatal-infos && flutter test
         working-directory: app
+
+  # Installable builds, downloadable from the run page (Actions > run > Artifacts).
+  build-android:
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - run: flutter build apk --release
+        working-directory: app
+      - run: cp app/build/app/outputs/flutter-apk/app-release.apk slide-remote-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slide-remote-android
+          path: slide-remote-android.apk
+
+  build-agent:
+    needs: agent
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-latest, name: slide-remote-agent-linux}
+          - {os: windows-latest, name: slide-remote-agent-windows.exe}
+          - {os: macos-latest, name: slide-remote-agent-macos}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: agent/go.mod
+          cache-dependency-path: agent/go.sum
+      - name: Build (Linux, Windows)
+        if: runner.os != 'macOS'
+        run: go build -ldflags "-s -w" -o ${{ matrix.name }} .
+        working-directory: agent
+      - name: Build (macOS universal)
+        if: runner.os == 'macOS'
+        working-directory: agent
+        run: |
+          GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-s -w" -o agent-arm64 .
+          GOARCH=amd64 CGO_ENABLED=1 go build -ldflags "-s -w" -o agent-amd64 .
+          lipo -create -output ${{ matrix.name }} agent-arm64 agent-amd64
+          chmod +x ${{ matrix.name }}
+          mkdir pkg && cp ${{ matrix.name }} ../docs/mac-readme.txt pkg/
+          mv pkg/mac-readme.txt pkg/README.txt
+          (cd pkg && zip -r ../${{ matrix.name }}.zip .)
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'macOS'
+        with:
+          name: ${{ matrix.name }}
+          path: agent/${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: ${{ matrix.name }}
+          path: agent/${{ matrix.name }}.zip

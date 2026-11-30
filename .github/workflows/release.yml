@@ -19,11 +19,29 @@ jobs:
         with:
           go-version-file: agent/go.mod
           cache-dependency-path: agent/go.sum
-      - run: go build -ldflags "-s -w" -o ${{ matrix.name }} .
+      - name: Build (Linux, Windows)
+        if: runner.os != 'macOS'
+        run: go build -ldflags "-s -w" -o ${{ matrix.name }} .
         working-directory: agent
+      - name: Build (macOS universal)
+        if: runner.os == 'macOS'
+        working-directory: agent
+        run: |
+          GOARCH=arm64 CGO_ENABLED=1 go build -ldflags "-s -w" -o agent-arm64 .
+          GOARCH=amd64 CGO_ENABLED=1 go build -ldflags "-s -w" -o agent-amd64 .
+          lipo -create -output ${{ matrix.name }} agent-arm64 agent-amd64
+          chmod +x ${{ matrix.name }}
+          mkdir pkg && cp ${{ matrix.name }} ../docs/mac-readme.txt pkg/
+          mv pkg/mac-readme.txt pkg/README.txt
+          (cd pkg && zip -r ../${{ matrix.name }}.zip .)
       - uses: softprops/action-gh-release@v2
+        if: runner.os != 'macOS'
         with:
           files: agent/${{ matrix.name }}
+      - uses: softprops/action-gh-release@v2
+        if: runner.os == 'macOS'
+        with:
+          files: agent/${{ matrix.name }}.zip
   apk:
     runs-on: ubuntu-latest
     steps:
@@ -34,7 +52,7 @@ jobs:
         with: {channel: stable}
       - run: flutter build apk --release
         working-directory: app
-      - run: cp app/build/app/outputs/flutter-apk/app-release.apk slide-remote.apk
+      - run: cp app/build/app/outputs/flutter-apk/app-release.apk slide-remote-android.apk
       - uses: softprops/action-gh-release@v2
         with:
-          files: slide-remote.apk
+          files: slide-remote-android.apk

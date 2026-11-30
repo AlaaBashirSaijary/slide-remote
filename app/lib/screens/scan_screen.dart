@@ -7,6 +7,7 @@ import '../pair_uri.dart';
 import '../remote_client.dart';
 import '../strings.dart';
 import '../theme.dart';
+import 'guide_screen.dart';
 import 'remote_screen.dart';
 
 class ScanScreen extends StatefulWidget {
@@ -166,6 +167,17 @@ class _SetupCard extends StatelessWidget {
           step(1, s.step1),
           step(2, s.step2),
           step(3, s.step3),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const GuideScreen())),
+            icon: const Icon(Icons.play_circle_rounded, color: Palette.beam),
+            label: Text(
+              s.watchGuide,
+              style: const TextStyle(color: Palette.beam, fontSize: 16),
+            ),
+          ),
         ],
       ),
     );
