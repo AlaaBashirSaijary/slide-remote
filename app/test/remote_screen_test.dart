@@ -35,6 +35,9 @@ void main() {
     await t.pumpWidget(app(FakeClient()));
     await t.pump();
     expect(find.text('التالي'), findsOneWidget);
-    expect(Directionality.of(t.element(find.text('التالي'))), TextDirection.rtl);
+    expect(
+      Directionality.of(t.element(find.text('التالي'))),
+      TextDirection.rtl,
+    );
   });
 }

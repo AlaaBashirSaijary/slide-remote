@@ -33,7 +33,21 @@ void main() {
     c.send(RemoteAction.next);
     await Future.delayed(const Duration(milliseconds: 100));
     expect(jsonDecode(received[0]), {'t': 'hello', 'token': 'tok'});
-    expect(jsonDecode(received[1]), {'t': 'key', 'k': 'next'});
+    expect(jsonDecode(received[1]), {'t': 'mirror', 'on': true});
+    expect(jsonDecode(received[2]), {'t': 'key', 'k': 'next'});
+    await c.dispose();
+  });
+
+  test('receives screen frames and sends taps', () async {
+    final c = RemoteClient(retryDelay: const Duration(milliseconds: 50));
+    final frames = <List<int>>[];
+    c.frames.listen(frames.add);
+    await c.connect(info());
+    sockets.first.add([0xFF, 0xD8, 1, 2]);
+    c.sendTap(0.25, 0.75);
+    await Future.delayed(const Duration(milliseconds: 100));
+    expect(frames.single, [0xFF, 0xD8, 1, 2]);
+    expect(jsonDecode(received.last), {'t': 'tap', 'x': 0.25, 'y': 0.75});
     await c.dispose();
   });
 

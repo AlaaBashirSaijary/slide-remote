@@ -2,17 +2,20 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"net/http"
 	"sync"
+	"time"
 
 	"golang.org/x/time/rate"
 	"nhooyr.io/websocket"
 
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/keys"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/protocol"
+	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/screen"
 )
 
 const keysPerSecond = 20
@@ -20,13 +23,62 @@ const keysPerSecond = 20
 type Server struct {
 	sender keys.KeySender
 	token  string
+	screen screen.Screen
+	every  time.Duration
 
 	mu      sync.Mutex
 	current *websocket.Conn
 }
 
-func New(sender keys.KeySender, token string) *Server {
-	return &Server{sender: sender, token: token}
+type Option func(*Server)
+
+// WithScreen enables screen mirroring and tap-to-click.
+func WithScreen(sc screen.Screen) Option { return func(s *Server) { s.screen = sc } }
+
+// WithFrameInterval sets the time between mirror frames (default 250ms).
+func WithFrameInterval(d time.Duration) Option { return func(s *Server) { s.every = d } }
+
+func New(sender keys.KeySender, token string, opts ...Option) *Server {
+	s := &Server{sender: sender, token: token, every: 250 * time.Millisecond}
+	for _, o := range opts {
+		o(s)
+	}
+	return s
+}
+
+const (
+	frameWidth   = 800
+	frameQuality = 60
+)
+
+// mirror streams JPEG frames as binary messages until ctx ends.
+func (s *Server) mirror(ctx context.Context, c *websocket.Conn) {
+	t := time.NewTicker(s.every)
+	defer t.Stop()
+	var last []byte
+	for {
+		img, err := s.screen.Capture()
+		if err != nil {
+			_ = reply(ctx, c, errMsg(err.Error()))
+			return
+		}
+		b, err := screen.EncodeFrame(img, frameWidth, frameQuality)
+		if err != nil {
+			_ = reply(ctx, c, errMsg(err.Error()))
+			return
+		}
+		if !bytes.Equal(b, last) { // skip unchanged screens
+			last = b
+			if c.Write(ctx, websocket.MessageBinary, b) != nil {
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -53,6 +105,8 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	authed := false
+	var mc mirrorCtl
+	defer mc.stop()
 	limiter := rate.NewLimiter(keysPerSecond, keysPerSecond)
 
 	for {
@@ -100,6 +154,38 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 			if reply(ctx, c, out) != nil {
 				return
 			}
+		case "tap":
+			out := protocol.Message{Type: "ok"}
+			switch {
+			case !authed:
+				out = errMsg("send hello first")
+			case s.screen == nil:
+				out = errMsg("screen control not available")
+			case !limiter.Allow():
+				out = errMsg("rate limited")
+			default:
+				if e := s.screen.Click(*m.X, *m.Y); e != nil {
+					out = errMsg(e.Error())
+				}
+			}
+			if reply(ctx, c, out) != nil {
+				return
+			}
+		case "mirror":
+			out := protocol.Message{Type: "ok"}
+			switch {
+			case !authed:
+				out = errMsg("send hello first")
+			case s.screen == nil:
+				out = errMsg("screen mirroring not available")
+			}
+			if reply(ctx, c, out) != nil {
+				return
+			}
+			mc.stop() // restart cleanly on every request
+			if out.Type == "ok" && *m.On {
+				mc.start(ctx, func(mctx context.Context) { s.mirror(mctx, c) })
+			}
 		}
 	}
 }
@@ -121,4 +207,20 @@ func (s *Server) release(c *websocket.Conn) {
 		s.current = nil
 	}
 	s.mu.Unlock()
+}
+
+// mirrorCtl owns the running mirror goroutine of one connection.
+type mirrorCtl struct{ cancel context.CancelFunc }
+
+func (m *mirrorCtl) start(parent context.Context, run func(context.Context)) {
+	ctx, cancel := context.WithCancel(parent)
+	m.cancel = cancel
+	go run(ctx)
+}
+
+func (m *mirrorCtl) stop() {
+	if m.cancel != nil {
+		m.cancel()
+		m.cancel = nil
+	}
 }

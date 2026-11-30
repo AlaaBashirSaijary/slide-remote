@@ -30,6 +30,8 @@ class Strings {
   String get step3 => ar
       ? 'شغّل البرنامج على اللابتوب وامسح رمزه'
       : 'Run the agent and scan its code';
+  String get mirrorWaiting =>
+      ar ? 'بانتظار شاشة اللابتوب…' : 'Waiting for the laptop screen…';
   String get resetHint =>
       ar ? 'اضغط مطولاً لإعادة المؤقت' : 'Hold to reset the timer';
 }

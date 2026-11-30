@@ -8,13 +8,19 @@ Control your presentation (PowerPoint, Keynote, LibreOffice, PDF, any HTML deck)
 3. Run the agent on the laptop (download from Releases). It prints a QR code.
 4. Open the app on your phone and scan the QR code.
 5. Use Next / Previous / Start / Stop / Blank.
+6. The top of the phone shows your laptop screen. **Tap it to click** at the same spot (buttons inside HTML slides, videos, etc.).
 
 If the connection drops (screen lock, Wi-Fi blip), the app reconnects automatically.
 
 ## Laptop notes
-- **macOS:** allow the agent in System Settings → Privacy & Security → Accessibility, then restart it.
+- **macOS:** allow the agent in System Settings → Privacy & Security → **Accessibility** (keys and clicks) and **Screen Recording** (screen preview), then restart it.
 - **Windows:** allow the network prompt from the firewall once (private networks).
 - **Linux:** install `xdotool` (`sudo apt install xdotool`). X11 only; Wayland is not supported yet.
+
+## Screen preview and clicking
+- The agent shows the main display. Use `--display 1` to show another one (e.g. the projector).
+- The picture travels unencrypted over your local network and is protected only by the pairing code, so use your own hotspot rather than shared Wi-Fi.
+- Tap-to-click is not available on Linux Wayland.
 
 ## Build from source
 ```bash

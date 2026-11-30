@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
@@ -14,6 +15,8 @@ class RemoteClient {
 
   final Duration retryDelay;
   final _state = StreamController<ConnState>.broadcast();
+  final _frames = StreamController<Uint8List>.broadcast();
+  final _errors = StreamController<String>.broadcast();
   ConnState _current = ConnState.disconnected;
   WebSocketChannel? _channel;
   PairInfo? _info;
@@ -22,6 +25,12 @@ class RemoteClient {
   Timer? _retry;
 
   Stream<ConnState> get state => _state.stream;
+
+  /// JPEG pictures of the laptop screen.
+  Stream<Uint8List> get frames => _frames.stream;
+
+  /// Error texts sent by the laptop (e.g. missing screen permission).
+  Stream<String> get errors => _errors.stream;
   ConnState get current => _current;
 
   void _set(ConnState s) {
@@ -53,12 +62,23 @@ class RemoteClient {
       ch.sink.add(jsonEncode({'t': 'hello', 'token': info.token}));
       ch.stream.listen(
         (m) {
-          final j = jsonDecode(m as String);
+          if (m is! String) {
+            if (!_frames.isClosed) {
+              _frames.add(Uint8List.fromList(m as List<int>));
+            }
+            return;
+          }
+          final j = jsonDecode(m);
           if (j['t'] == 'ok' && _current != ConnState.connected) {
             _set(ConnState.connected);
+            ch.sink.add(jsonEncode({'t': 'mirror', 'on': true}));
             if (!done.isCompleted) done.complete();
-          } else if (j['t'] == 'err' && _current != ConnState.connected) {
-            _rejected = true; // bad token: retrying would not help
+          } else if (j['t'] == 'err') {
+            if (_current != ConnState.connected) {
+              _rejected = true; // bad token: retrying would not help
+            } else if (!_errors.isClosed) {
+              _errors.add('${j['error']}');
+            }
           }
         },
         onDone: () {
@@ -90,6 +110,12 @@ class RemoteClient {
     _channel?.sink.add(jsonEncode({'t': 'key', 'k': a.name}));
   }
 
+  /// Clicks on the laptop at a position given as fractions (0..1) of its screen.
+  void sendTap(double x, double y) {
+    if (_current != ConnState.connected) return;
+    _channel?.sink.add(jsonEncode({'t': 'tap', 'x': x, 'y': y}));
+  }
+
   Future<void> dispose() async {
     _disposed = true;
     _retry?.cancel();
@@ -97,5 +123,7 @@ class RemoteClient {
     _channel = null;
     await ch?.sink.close();
     await _state.close();
+    await _frames.close();
+    await _errors.close();
   }
 }

@@ -40,3 +40,28 @@ func TestParseOversized(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestParseTap(t *testing.T) {
+	m, err := Parse([]byte(`{"t":"tap","x":0,"y":1}`))
+	if err != nil || m.X == nil || *m.X != 0 || *m.Y != 1 {
+		t.Fatalf("got %+v, %v", m, err)
+	}
+}
+
+func TestParseTapInvalid(t *testing.T) {
+	for _, in := range []string{`{"t":"tap"}`, `{"t":"tap","x":0.5}`, `{"t":"tap","x":1.5,"y":0.5}`, `{"t":"tap","x":-0.1,"y":0.5}`} {
+		if _, err := Parse([]byte(in)); err == nil {
+			t.Errorf("expected error for %s", in)
+		}
+	}
+}
+
+func TestParseMirror(t *testing.T) {
+	m, err := Parse([]byte(`{"t":"mirror","on":false}`))
+	if err != nil || m.On == nil || *m.On {
+		t.Fatalf("got %+v, %v", m, err)
+	}
+	if _, err := Parse([]byte(`{"t":"mirror"}`)); err == nil {
+		t.Fatal("expected error")
+	}
+}

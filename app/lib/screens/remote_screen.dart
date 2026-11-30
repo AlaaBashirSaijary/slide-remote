@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../jpeg_size.dart';
 import '../remote_client.dart';
 import '../strings.dart';
 import '../theme.dart';
@@ -63,16 +64,14 @@ class _RemoteScreenState extends State<RemoteScreen> {
             final st = snap.data ?? ConnState.disconnected;
             final live = st == ConnState.connected;
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Column(
                 children: [
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _StatusPill(state: st, s: s),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: GestureDetector(
+                  Row(
+                    children: [
+                      _StatusPill(state: st, s: s),
+                      const Spacer(),
+                      GestureDetector(
                         onLongPress: () {
                           HapticFeedback.mediumImpact();
                           _watch
@@ -85,24 +84,32 @@ class _RemoteScreenState extends State<RemoteScreen> {
                           child: Text(
                             _elapsed,
                             style: const TextStyle(
-                              fontSize: 88,
+                              fontSize: 30,
                               fontWeight: FontWeight.w500,
                               color: Palette.chalk,
-                              height: 1,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _MirrorPanel(
+                      client: widget.client,
+                      s: s,
+                      live: live,
                     ),
                   ),
+                  const SizedBox(height: 12),
                   AnimatedOpacity(
                     duration: const Duration(milliseconds: 200),
                     opacity: live ? 1 : 0.4,
                     child: Column(
                       children: [
                         SizedBox(
-                          height: 84,
+                          height: 64,
                           child: Row(
                             children: [
                               Expanded(
@@ -112,7 +119,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                   onTap: () => _press(RemoteAction.start),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: _Pad(
                                   label: s.blank,
@@ -120,7 +127,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                   onTap: () => _press(RemoteAction.blank),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: _Pad(
                                   label: s.stop,
@@ -131,9 +138,9 @@ class _RemoteScreenState extends State<RemoteScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         SizedBox(
-                          height: MediaQuery.sizeOf(context).height * 0.34,
+                          height: 92,
                           child: Row(
                             children: [
                               Expanded(
@@ -146,7 +153,7 @@ class _RemoteScreenState extends State<RemoteScreen> {
                                   onTap: () => _press(RemoteAction.prev),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
                               Expanded(
                                 flex: 3,
                                 child: _Pad(
@@ -170,6 +177,150 @@ class _RemoteScreenState extends State<RemoteScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Live picture of the laptop screen. Tapping it clicks at the same spot
+/// on the laptop (for buttons inside HTML slides, videos, etc.).
+class _MirrorPanel extends StatefulWidget {
+  const _MirrorPanel({
+    required this.client,
+    required this.s,
+    required this.live,
+  });
+  final RemoteClient client;
+  final Strings s;
+  final bool live;
+
+  @override
+  State<_MirrorPanel> createState() => _MirrorPanelState();
+}
+
+class _MirrorPanelState extends State<_MirrorPanel> {
+  StreamSubscription<Uint8List>? _fsub;
+  StreamSubscription<String>? _esub;
+  Uint8List? _frame;
+  double _aspect = 16 / 9;
+  String? _error;
+  Offset? _mark;
+  Timer? _markTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _fsub = widget.client.frames.listen((b) {
+      final size = jpegSize(b);
+      setState(() {
+        _frame = b;
+        _error = null;
+        if (size != null && size.h > 0) _aspect = size.w / size.h;
+      });
+    });
+    _esub = widget.client.errors.listen((e) => setState(() => _error = e));
+  }
+
+  @override
+  void dispose() {
+    _fsub?.cancel();
+    _esub?.cancel();
+    _markTimer?.cancel();
+    super.dispose();
+  }
+
+  void _tap(Offset p, Size size) {
+    if (!widget.live) return;
+    HapticFeedback.selectionClick();
+    widget.client.sendTap(
+      (p.dx / size.width).clamp(0.0, 1.0),
+      (p.dy / size.height).clamp(0.0, 1.0),
+    );
+    setState(() => _mark = p);
+    _markTimer?.cancel();
+    _markTimer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _mark = null);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = _frame;
+    final Widget body;
+    if (frame == null) {
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.desktop_windows_rounded,
+                size: 40,
+                color: Palette.muted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _error ?? widget.s.mirrorWaiting,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _error == null ? Palette.muted : Palette.bad,
+                  fontSize: 15,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      body = Center(
+        child: AspectRatio(
+          aspectRatio: _aspect,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final size = Size(c.maxWidth, c.maxHeight);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => _tap(d.localPosition, size),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.memory(
+                      frame,
+                      fit: BoxFit.fill,
+                      gaplessPlayback: true,
+                    ),
+                    if (_mark != null)
+                      Positioned(
+                        left: _mark!.dx - 22,
+                        top: _mark!.dy - 22,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Palette.beam.withValues(alpha: 0.35),
+                              border: Border.all(color: Palette.beam, width: 3),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: Palette.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: body,
     );
   }
 }
@@ -252,18 +403,18 @@ class _PadState extends State<_Pad> {
         child: Container(
           decoration: BoxDecoration(
             color: _down && !widget.primary ? Palette.surfaceHigh : bg,
-            borderRadius: BorderRadius.circular(widget.big ? 32 : 24),
+            borderRadius: BorderRadius.circular(widget.big ? 24 : 18),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(widget.icon, color: fg, size: widget.big ? 64 : 30),
-              SizedBox(height: widget.big ? 8 : 2),
+              Icon(widget.icon, color: fg, size: widget.big ? 36 : 24),
+              SizedBox(height: widget.big ? 2 : 0),
               Text(
                 widget.label,
                 style: TextStyle(
                   color: fg,
-                  fontSize: widget.big ? 22 : 14,
+                  fontSize: widget.big ? 17 : 12,
                   fontWeight: widget.big ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
