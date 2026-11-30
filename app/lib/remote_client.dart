@@ -1,0 +1,99 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'pair_uri.dart';
+
+enum RemoteAction { next, prev, start, stop, blank }
+
+enum ConnState { disconnected, connecting, connected }
+
+class RemoteClient {
+  RemoteClient({this.retryDelay = const Duration(seconds: 2)});
+
+  final Duration retryDelay;
+  final _state = StreamController<ConnState>.broadcast();
+  ConnState _current = ConnState.disconnected;
+  WebSocketChannel? _channel;
+  PairInfo? _info;
+  bool _disposed = false;
+  bool _rejected = false;
+  Timer? _retry;
+
+  Stream<ConnState> get state => _state.stream;
+  ConnState get current => _current;
+
+  void _set(ConnState s) {
+    if (_current == s || _state.isClosed) return;
+    _current = s;
+    _state.add(s);
+  }
+
+  /// Connects and keeps reconnecting with the same token until [dispose].
+  /// Completes after the first attempt finishes (connected or failed).
+  Future<void> connect(PairInfo info) async {
+    _info = info;
+    _disposed = false;
+    _rejected = false;
+    await _attempt();
+  }
+
+  Future<void> _attempt() async {
+    final info = _info;
+    if (info == null || _disposed || _rejected) return;
+    _set(ConnState.connecting);
+    final done = Completer<void>();
+    try {
+      final ch = WebSocketChannel.connect(Uri.parse('ws://${info.host}:${info.port}/ws'));
+      _channel = ch;
+      await ch.ready;
+      ch.sink.add(jsonEncode({'t': 'hello', 'token': info.token}));
+      ch.stream.listen(
+        (m) {
+          final j = jsonDecode(m as String);
+          if (j['t'] == 'ok' && _current != ConnState.connected) {
+            _set(ConnState.connected);
+            if (!done.isCompleted) done.complete();
+          } else if (j['t'] == 'err' && _current != ConnState.connected) {
+            _rejected = true; // bad token: retrying would not help
+          }
+        },
+        onDone: () {
+          _lost();
+          if (!done.isCompleted) done.complete();
+        },
+        onError: (_) {
+          _lost();
+          if (!done.isCompleted) done.complete();
+        },
+      );
+    } catch (_) {
+      _lost();
+      if (!done.isCompleted) done.complete();
+    }
+    await done.future;
+  }
+
+  void _lost() {
+    _channel = null;
+    _set(ConnState.disconnected);
+    if (_disposed || _rejected) return;
+    _retry?.cancel();
+    _retry = Timer(retryDelay, _attempt);
+  }
+
+  void send(RemoteAction a) {
+    if (_current != ConnState.connected) return;
+    _channel?.sink.add(jsonEncode({'t': 'key', 'k': a.name}));
+  }
+
+  Future<void> dispose() async {
+    _disposed = true;
+    _retry?.cancel();
+    final ch = _channel;
+    _channel = null;
+    await ch?.sink.close();
+    await _state.close();
+  }
+}
