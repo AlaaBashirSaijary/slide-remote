@@ -21,6 +21,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.38.9'
       - run: flutter pub get && flutter analyze --no-fatal-infos && flutter test
         working-directory: app
 
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: subosito/flutter-action@v2
-        with: {channel: stable}
+        with: {channel: stable, flutter-version: '3.38.9'}
       - run: flutter build apk --release
         working-directory: app
       - run: cp app/build/app/outputs/flutter-apk/app-release.apk slide-remote-android.apk
