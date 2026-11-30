@@ -46,9 +46,15 @@ class _RemoteScreenState extends State<RemoteScreen> {
         flex: flex,
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: FilledButton(
-            onPressed: () => widget.client.send(a),
-            child: Text(label, style: const TextStyle(fontSize: 28)),
+          child: SizedBox.expand(
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(28)),
+              ),
+              onPressed: () => widget.client.send(a),
+              child: Text(label, style: const TextStyle(fontSize: 32)),
+            ),
           ),
         ),
       );
