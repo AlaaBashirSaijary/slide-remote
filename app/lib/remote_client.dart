@@ -45,7 +45,9 @@ class RemoteClient {
     _set(ConnState.connecting);
     final done = Completer<void>();
     try {
-      final ch = WebSocketChannel.connect(Uri.parse('ws://${info.host}:${info.port}/ws'));
+      final ch = WebSocketChannel.connect(
+        Uri.parse('ws://${info.host}:${info.port}/ws'),
+      );
       _channel = ch;
       await ch.ready;
       ch.sink.add(jsonEncode({'t': 'hello', 'token': info.token}));

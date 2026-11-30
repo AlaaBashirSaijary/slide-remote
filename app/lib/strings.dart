@@ -16,7 +16,20 @@ class Strings {
   String get connecting => ar ? 'جارٍ الاتصال…' : 'Connecting…';
   String get disconnected => ar ? 'غير متصل' : 'Disconnected';
   String get scanHint => ar
-      ? 'امسح رمز QR الظاهر على شاشة اللابتوب'
-      : 'Scan the QR code shown on the laptop';
-  String get badCode => ar ? 'رمز غير صالح' : 'Not a slide-remote code';
+      ? 'وجّه الكاميرا إلى رمز QR على شاشة اللابتوب'
+      : 'Point the camera at the QR code on the laptop';
+  String get badCode =>
+      ar ? 'هذا ليس رمز slide-remote' : 'This is not a slide-remote code';
+  String get cameraDenied => ar
+      ? 'الكاميرا غير مسموحة. فعّلها من إعدادات الهاتف ثم أعد فتح التطبيق.'
+      : 'Camera access is off. Turn it on in phone settings, then reopen the app.';
+  String get setupTitle => ar ? 'الإعداد بدون إنترنت' : 'Offline setup';
+  String get step1 => ar ? 'شغّل هوتسبوت الهاتف' : 'Turn on your phone hotspot';
+  String get step2 =>
+      ar ? 'صِل اللابتوب بهذا الهوتسبوت' : 'Connect the laptop to it';
+  String get step3 => ar
+      ? 'شغّل البرنامج على اللابتوب وامسح رمزه'
+      : 'Run the agent and scan its code';
+  String get resetHint =>
+      ar ? 'اضغط مطولاً لإعادة المؤقت' : 'Hold to reset the timer';
 }

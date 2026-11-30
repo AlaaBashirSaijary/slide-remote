@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/scan_screen.dart';
+import 'theme.dart';
 
 void main() => runApp(const SlideRemoteApp());
 
@@ -11,10 +12,10 @@ class SlideRemoteApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Slide Remote',
-        theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const [Locale('en'), Locale('ar')],
-        home: home ?? const ScanScreen(),
-      );
+    title: 'Slide Remote',
+    theme: buildTheme(),
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    supportedLocales: const [Locale('en'), Locale('ar')],
+    home: home ?? const ScanScreen(),
+  );
 }
