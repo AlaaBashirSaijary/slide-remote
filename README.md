@@ -22,6 +22,12 @@ If the connection drops (screen lock, Wi-Fi blip), the app reconnects automatica
 - **Windows:** allow the network prompt from the firewall once (private networks).
 - **Linux:** install `xdotool` (`sudo apt install xdotool`). X11 only; Wayland is not supported yet.
 
+## More controls
+The **sliders button** at the top of the remote screen opens extra controls:
+- **Slides:** first, last, go to slide number. **Windows:** switch app, show desktop, close the open file (asks first). **Sound & video:** volume, mute, play/pause. **Scroll:** page up/down.
+- **Apps:** a searchable list of the programs installed on the laptop; tap one to open it. Only programs found by the agent's own scan can be opened. The phone can never send a command or a file path.
+- Shortcuts used: Close = Cmd+W (macOS) / Ctrl+W; Switch app = Cmd+Tab / Alt+Tab; Desktop = F11 (macOS, the default Show Desktop key) / Win+D.
+
 ## Screen preview and clicking
 - The agent shows the main display. Use `--display 1` to show another one (e.g. the projector).
 - The picture travels unencrypted over your local network and is protected only by the pairing code, so use your own hotspot rather than shared Wi-Fi.

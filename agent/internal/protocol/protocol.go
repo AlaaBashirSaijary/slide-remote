@@ -15,7 +15,30 @@ const (
 	ActionStart Action = "start"
 	ActionStop  Action = "stop"
 	ActionBlank Action = "blank"
+
+	// Slides, window and sound controls.
+	ActionFirst      Action = "first"
+	ActionLast       Action = "last"
+	ActionClose      Action = "close" // close the current document/window
+	ActionSwitchApp  Action = "switchapp"
+	ActionDesktop    Action = "desktop"
+	ActionVolUp      Action = "volup"
+	ActionVolDown    Action = "voldown"
+	ActionMute       Action = "mute"
+	ActionPlayPause  Action = "playpause"
+	ActionScrollUp   Action = "scrollup"
+	ActionScrollDown Action = "scrolldown"
 )
+
+// Internal actions: used by the agent itself (for "goto"), never accepted
+// from the phone as a "key" message.
+const (
+	ActionDigit0 Action = "digit0" // digit1 .. digit9 follow the same pattern
+	ActionEnter  Action = "enter"
+)
+
+// DigitAction returns the internal action for a decimal digit 0..9.
+func DigitAction(d int) Action { return Action(fmt.Sprintf("digit%d", d)) }
 
 const MaxFrame = 1024
 
@@ -29,11 +52,26 @@ type Message struct {
 	Y *float64 `json:"y,omitempty"`
 	// On turns screen mirroring on or off ("mirror" messages).
 	On *bool `json:"on,omitempty"`
+	// N is a slide number ("goto" messages).
+	N *int `json:"n,omitempty"`
+	// ID names an app from the list sent by the agent ("launch" messages).
+	ID string `json:"id,omitempty"`
+	// Apps is the reply to an "apps" request.
+	Apps []App `json:"apps,omitempty"`
+}
+
+// App is a program installed on the laptop that the phone may open.
+type App struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 func validAction(a Action) bool {
 	switch a {
-	case ActionNext, ActionPrev, ActionStart, ActionStop, ActionBlank:
+	case ActionNext, ActionPrev, ActionStart, ActionStop, ActionBlank,
+		ActionFirst, ActionLast, ActionClose, ActionSwitchApp, ActionDesktop,
+		ActionVolUp, ActionVolDown, ActionMute, ActionPlayPause,
+		ActionScrollUp, ActionScrollDown:
 		return true
 	}
 	return false
@@ -64,6 +102,15 @@ func Parse(b []byte) (Message, error) {
 	case "mirror":
 		if m.On == nil {
 			return Message{}, errors.New("mirror needs on=true|false")
+		}
+	case "goto":
+		if m.N == nil || *m.N < 1 || *m.N > 9999 {
+			return Message{}, errors.New("goto needs n between 1 and 9999")
+		}
+	case "apps":
+	case "launch":
+		if m.ID == "" || len(m.ID) > 64 {
+			return Message{}, errors.New("launch needs an app id")
 		}
 	default:
 		return Message{}, fmt.Errorf("unknown type %q", m.Type)
