@@ -6,6 +6,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../jpeg_size.dart';
 import '../remote_client.dart';
+import 'controls_sheet.dart';
 import '../strings.dart';
 import '../theme.dart';
 
@@ -71,6 +72,16 @@ class _RemoteScreenState extends State<RemoteScreen> {
                     children: [
                       _StatusPill(state: st, s: s),
                       const Spacer(),
+                      IconButton(
+                        tooltip: s.controls,
+                        onPressed: live
+                            ? () => showControlsSheet(context, widget.client)
+                            : null,
+                        icon: const Icon(Icons.tune_rounded),
+                        color: Palette.chalk,
+                        iconSize: 28,
+                      ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onLongPress: () {
                           HapticFeedback.mediumImpact();

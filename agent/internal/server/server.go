@@ -13,6 +13,7 @@ import (
 	"golang.org/x/time/rate"
 	"nhooyr.io/websocket"
 
+	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/apps"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/keys"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/protocol"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/screen"
@@ -24,6 +25,7 @@ type Server struct {
 	sender keys.KeySender
 	token  string
 	screen screen.Screen
+	apps   apps.Launcher
 	every  time.Duration
 
 	mu      sync.Mutex
@@ -34,6 +36,9 @@ type Option func(*Server)
 
 // WithScreen enables screen mirroring and tap-to-click.
 func WithScreen(sc screen.Screen) Option { return func(s *Server) { s.screen = sc } }
+
+// WithLauncher enables listing and opening installed programs.
+func WithLauncher(l apps.Launcher) Option { return func(s *Server) { s.apps = l } }
 
 // WithFrameInterval sets the time between mirror frames (default 250ms).
 func WithFrameInterval(d time.Duration) Option { return func(s *Server) { s.every = d } }
@@ -108,6 +113,7 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 	var mc mirrorCtl
 	defer mc.stop()
 	limiter := rate.NewLimiter(keysPerSecond, keysPerSecond)
+	launchLimiter := rate.NewLimiter(rate.Every(500*time.Millisecond), 3)
 
 	for {
 		_, data, err := c.Read(ctx)
@@ -165,6 +171,59 @@ func (s *Server) serveWS(w http.ResponseWriter, r *http.Request) {
 				out = errMsg("rate limited")
 			default:
 				if e := s.screen.Click(*m.X, *m.Y); e != nil {
+					out = errMsg(e.Error())
+				}
+			}
+			if reply(ctx, c, out) != nil {
+				return
+			}
+		case "goto":
+			out := protocol.Message{Type: "ok"}
+			switch {
+			case !authed:
+				out = errMsg("send hello first")
+			case !limiter.Allow():
+				out = errMsg("rate limited")
+			default:
+				for _, a := range keys.GotoActions(*m.N) {
+					if e := s.sender.Send(a); e != nil {
+						out = errMsg(e.Error())
+						break
+					}
+				}
+			}
+			if reply(ctx, c, out) != nil {
+				return
+			}
+		case "apps":
+			var out protocol.Message
+			switch {
+			case !authed:
+				out = errMsg("send hello first")
+			case s.apps == nil:
+				out = errMsg("app launcher not available")
+			default:
+				list, e := s.apps.List()
+				if e != nil {
+					out = errMsg(e.Error())
+				} else {
+					out = protocol.Message{Type: "apps", Apps: list}
+				}
+			}
+			if reply(ctx, c, out) != nil {
+				return
+			}
+		case "launch":
+			out := protocol.Message{Type: "ok"}
+			switch {
+			case !authed:
+				out = errMsg("send hello first")
+			case s.apps == nil:
+				out = errMsg("app launcher not available")
+			case !launchLimiter.Allow():
+				out = errMsg("rate limited")
+			default:
+				if e := s.apps.Launch(m.ID); e != nil {
 					out = errMsg(e.Error())
 				}
 			}

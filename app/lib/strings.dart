@@ -32,6 +32,35 @@ class Strings {
       : 'Run the agent and scan its code';
   String get mirrorWaiting =>
       ar ? 'بانتظار شاشة اللابتوب…' : 'Waiting for the laptop screen…';
+  String get controls => ar ? 'تحكم' : 'Controls';
+  String get appsTab => ar ? 'البرامج' : 'Apps';
+  String get slidesSection => ar ? 'الشرائح' : 'Slides';
+  String get windowSection => ar ? 'النوافذ' : 'Windows';
+  String get soundSection => ar ? 'الصوت والفيديو' : 'Sound & video';
+  String get scrollSection => ar ? 'التمرير' : 'Scroll';
+  String get first => ar ? 'الأولى' : 'First';
+  String get last => ar ? 'الأخيرة' : 'Last';
+  String get gotoSlide => ar ? 'اذهب إلى…' : 'Go to…';
+  String get slideNumber => ar ? 'رقم الشريحة' : 'Slide number';
+  String get go => ar ? 'اذهب' : 'Go';
+  String get cancel => ar ? 'إلغاء' : 'Cancel';
+  String get closeWindow => ar ? 'إغلاق الملف' : 'Close file';
+  String get closeConfirmTitle =>
+      ar ? 'إغلاق الملف على اللابتوب؟' : 'Close the file on the laptop?';
+  String get closeConfirmBody => ar
+      ? 'سيُغلق العرض أو النافذة المفتوحة. قد يسأل اللابتوب عن الحفظ.'
+      : 'The open presentation or window will close. The laptop may ask to save.';
+  String get switchApp => ar ? 'بدّل البرنامج' : 'Switch app';
+  String get desktop => ar ? 'سطح المكتب' : 'Desktop';
+  String get volUp => ar ? 'صوت +' : 'Vol +';
+  String get volDown => ar ? 'صوت −' : 'Vol −';
+  String get mute => ar ? 'كتم' : 'Mute';
+  String get playPause => ar ? 'تشغيل/إيقاف' : 'Play/Pause';
+  String get scrollUp => ar ? 'أعلى' : 'Up';
+  String get scrollDown => ar ? 'أسفل' : 'Down';
+  String get searchApps => ar ? 'ابحث عن برنامج' : 'Search apps';
+  String get loadingApps => ar ? 'جارٍ تحميل البرامج…' : 'Loading apps…';
+  String get noApps => ar ? 'لا توجد برامج مطابقة' : 'No matching apps';
   String get resetHint =>
       ar ? 'اضغط مطولاً لإعادة المؤقت' : 'Hold to reset the timer';
 

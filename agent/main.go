@@ -10,6 +10,7 @@ import (
 
 	"github.com/skip2/go-qrcode"
 
+	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/apps"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/keys"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/pairing"
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/screen"
@@ -48,6 +49,7 @@ func main() {
 	} else {
 		opts = append(opts, server.WithScreen(d))
 	}
+	opts = append(opts, server.WithLauncher(apps.New()))
 	token := pairing.NewToken()
 	uri := pairing.PairURI(ip, *port, token)
 

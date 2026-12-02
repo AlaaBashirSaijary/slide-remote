@@ -40,3 +40,43 @@ func TestFakeRecords(t *testing.T) {
 		t.Fatal("failed send must not record")
 	}
 }
+
+func TestComboForNewActions(t *testing.T) {
+	cases := map[protocol.Action]Combo{
+		protocol.ActionFirst:      {Key: "Home"},
+		protocol.ActionLast:       {Key: "End"},
+		protocol.ActionClose:      {Mods: ModPrimary, Key: "w"},
+		protocol.ActionSwitchApp:  {Mods: ModSwitch, Key: "Tab"},
+		protocol.ActionDesktop:    {Mods: ModSuper, Key: "d"},
+		protocol.ActionVolUp:      {Key: "VolUp"},
+		protocol.ActionVolDown:    {Key: "VolDown"},
+		protocol.ActionMute:       {Key: "Mute"},
+		protocol.ActionPlayPause:  {Key: "Space"},
+		protocol.ActionScrollUp:   {Key: "Page_Up"},
+		protocol.ActionScrollDown: {Key: "Page_Down"},
+		protocol.ActionEnter:      {Key: "Return"},
+		protocol.DigitAction(7):   {Key: "7"},
+	}
+	for a, want := range cases {
+		got, ok := ComboFor(a)
+		if !ok || got != want {
+			t.Errorf("%s: got %+v,%v want %+v", a, got, ok, want)
+		}
+	}
+	if _, ok := ComboFor("nope"); ok {
+		t.Error("unknown action should not map")
+	}
+}
+
+func TestGotoSequence(t *testing.T) {
+	got := GotoActions(142)
+	want := []protocol.Action{protocol.DigitAction(1), protocol.DigitAction(4), protocol.DigitAction(2), protocol.ActionEnter}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v want %v", got, want)
+		}
+	}
+}

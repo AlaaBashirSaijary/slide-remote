@@ -5,6 +5,7 @@ package keys
 import (
 	"errors"
 	"os/exec"
+	"strings"
 
 	"github.com/AlaaBashirSaijary/slide-remote/agent/internal/protocol"
 )
@@ -18,10 +19,32 @@ func New() (KeySender, error) {
 	return linuxSender{}, nil
 }
 
+var xkey = map[string]string{
+	"VolUp":   "XF86AudioRaiseVolume",
+	"VolDown": "XF86AudioLowerVolume",
+	"Mute":    "XF86AudioMute",
+	"Space":   "space",
+}
+
 func (linuxSender) Send(a protocol.Action) error {
-	name, ok := KeyFor(a)
+	c, ok := ComboFor(a)
 	if !ok {
 		return errors.New("unknown action")
 	}
-	return exec.Command("xdotool", "key", name).Run()
+	var parts []string
+	if c.Mods&ModPrimary != 0 {
+		parts = append(parts, "ctrl")
+	}
+	if c.Mods&ModSwitch != 0 {
+		parts = append(parts, "alt")
+	}
+	if c.Mods&ModSuper != 0 {
+		parts = append(parts, "super")
+	}
+	name := c.Key
+	if v, ok := xkey[name]; ok {
+		name = v
+	}
+	parts = append(parts, name)
+	return exec.Command("xdotool", "key", strings.Join(parts, "+")).Run()
 }

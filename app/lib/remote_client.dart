@@ -1,12 +1,36 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'pair_uri.dart';
 
-enum RemoteAction { next, prev, start, stop, blank }
+enum RemoteAction {
+  next,
+  prev,
+  start,
+  stop,
+  blank,
+  first,
+  last,
+  close,
+  switchapp,
+  desktop,
+  volup,
+  voldown,
+  mute,
+  playpause,
+  scrollup,
+  scrolldown,
+}
+
+/// A program installed on the laptop that can be opened from the phone.
+class AppInfo {
+  final String id;
+  final String name;
+  const AppInfo(this.id, this.name);
+}
 
 enum ConnState { disconnected, connecting, connected }
 
@@ -17,6 +41,7 @@ class RemoteClient {
   final _state = StreamController<ConnState>.broadcast();
   final _frames = StreamController<Uint8List>.broadcast();
   final _errors = StreamController<String>.broadcast();
+  final _apps = StreamController<List<AppInfo>>.broadcast();
   ConnState _current = ConnState.disconnected;
   WebSocketChannel? _channel;
   PairInfo? _info;
@@ -28,6 +53,9 @@ class RemoteClient {
 
   /// JPEG pictures of the laptop screen.
   Stream<Uint8List> get frames => _frames.stream;
+
+  /// The laptop's list of installed programs (reply to [requestApps]).
+  Stream<List<AppInfo>> get apps => _apps.stream;
 
   /// Error texts sent by the laptop (e.g. missing screen permission).
   Stream<String> get errors => _errors.stream;
@@ -69,6 +97,14 @@ class RemoteClient {
             return;
           }
           final j = jsonDecode(m);
+          if (j['t'] == 'apps') {
+            final list = [
+              for (final a in (j['apps'] as List? ?? const []))
+                AppInfo('${a['id']}', '${a['name']}'),
+            ];
+            if (!_apps.isClosed) _apps.add(list);
+            return;
+          }
           if (j['t'] == 'ok' && _current != ConnState.connected) {
             _set(ConnState.connected);
             ch.sink.add(jsonEncode({'t': 'mirror', 'on': true}));
@@ -110,6 +146,24 @@ class RemoteClient {
     _channel?.sink.add(jsonEncode({'t': 'key', 'k': a.name}));
   }
 
+  void _sendJson(Map<String, Object?> msg) {
+    if (_current != ConnState.connected) return;
+    _channel?.sink.add(jsonEncode(msg));
+  }
+
+  /// Test hook: pretend the laptop sent this list.
+  @visibleForTesting
+  void pushApps(List<AppInfo> list) => _apps.add(list);
+
+  /// Asks the laptop for its installed programs.
+  void requestApps() => _sendJson({'t': 'apps'});
+
+  /// Opens a program from the list sent by the laptop.
+  void launch(String id) => _sendJson({'t': 'launch', 'id': id});
+
+  /// Jumps to a slide number (types the number and presses Enter).
+  void gotoSlide(int n) => _sendJson({'t': 'goto', 'n': n});
+
   /// Clicks on the laptop at a position given as fractions (0..1) of its screen.
   void sendTap(double x, double y) {
     if (_current != ConnState.connected) return;
@@ -125,5 +179,6 @@ class RemoteClient {
     await _state.close();
     await _frames.close();
     await _errors.close();
+    await _apps.close();
   }
 }
